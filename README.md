@@ -15,6 +15,14 @@ Windows 桌面应用 · 单文件便携版 · 无需安装 Node.js
 
 </div>
 
+<div align="center">
+
+[![Download XDownload.exe](https://img.shields.io/badge/Download-XDownload.exe-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/leewang3001/xdownload/releases/latest/download/XDownload.exe)
+[![Latest Release](https://img.shields.io/github/v/release/leewang3001/xdownload?style=for-the-badge&label=release)](https://github.com/leewang3001/xdownload/releases/latest)
+[![GitHub Stars](https://img.shields.io/github/stars/leewang3001/xdownload?style=for-the-badge&logo=github)](https://github.com/leewang3001/xdownload/stargazers)
+
+</div>
+
 > **把 XDownload 放在后台，打开「自动刷剪贴板」和「自动下载（扫货）」——之后你只需要一只手。** 在 X 上选中喜欢的图片/视频，右键复制链接（`copy_url`）：它会自动进入待下载列表并被自动提交。等你回头时，它可能已经落盘，或正在落盘的路上。
 
 XDownload 是一个**本地运行**的 Windows 桌面应用：把 X（Twitter）推文里的**视频与图片**批量保存到电脑，视频默认选择**最高码率 MP4**，图片保存**原图**。它的设计目标是让“收藏 X 上的媒体”变成一件顺手的事：
