@@ -1,7 +1,7 @@
 {
   "name": "xdownload",
   "productName": "XDownload",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "XDownload - 本地 X(Twitter) 视频与图片批量下载桌面应用",
   "main": "dist/main/main.cjs",
   "author": "XDownload",

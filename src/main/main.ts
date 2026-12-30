@@ -18,7 +18,7 @@ function argValue(name: string): string | undefined {
 //   --xdownload-diagnostics=<file.json>    write window/runtime diagnostics after startup
 //   --xdownload-screenshot=<file.png>      save a screenshot of the window
 //   --xdownload-exit-after-diagnostics     quit after writing the diagnostics
-//   --xdownload-e2e=<scenario>             run a self-test scenario (clipboard-download | hotkey | invalid-and-empty)
+//   --xdownload-e2e=<scenario>             run a self-test scenario (clipboard-download | hotkey | auto-download | invalid-and-empty)
 //   --xdownload-e2e-report=<file.json>     where the self-test report is written
 //   --xdownload-e2e-download-dir=<dir>     download target for the self-test
 //   --xdownload-e2e-hold-ms=<ms>           how long the hotkey scenario waits for the external key press

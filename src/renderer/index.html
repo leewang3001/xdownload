@@ -42,6 +42,16 @@
               <span class="clip-hint" id="clipHint">每 100ms 轮询 · 新复制的推文链接自动加入列表</span>
             </div>
           </div>
+          <div class="clip-control" title="开启后每 N 秒自动扫描待下载列表（扫货）：列表非空时立即提交批量下载并清空；空列表则跳过并从该次扫描重新计时。自动扫货不弹开始提示，下载完成后仍会通知。">
+            <label class="switch">
+              <input type="checkbox" id="autoEnabled" />
+              <span class="slider"></span>
+            </label>
+            <div class="clip-text">
+              <span class="clip-label">自动下载（扫货）</span>
+              <span class="clip-hint" id="autoHint">已关闭 · 每 5 秒扫货一次（可在设置中调整）</span>
+            </div>
+          </div>
           <button id="submitBtn" class="btn primary submit-btn" title="提交待下载列表并在后台批量下载（全局快捷键在其他程序窗口中也生效）">
             <span>提交下载</span>
             <kbd id="hotkeyKbd">Ctrl+Alt+D</kbd>
@@ -166,6 +176,19 @@
               <input id="setClipInterval" type="number" min="50" max="2000" step="50" />
               <button id="applyClipIntervalBtn" class="btn small primary">应用间隔</button>
               <span class="muted small">建议 50–2000ms，默认 100ms；开关在右上角“自动刷剪贴板”</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>自动下载（扫货）</h2>
+              <span class="muted">开启后按设定间隔扫描“待下载列表”：有链接就自动提交批量下载并清空列表（扫货），空列表则跳过并从该次扫描重新计时。自动扫货不弹开始提示，下载完成后仍会通知。开关在右上角“自动下载（扫货）”。</span>
+            </div>
+            <div class="form-row">
+              <label for="setAutoInterval" class="field-inline">扫货间隔 (秒)</label>
+              <input id="setAutoInterval" type="number" min="1" max="300" step="1" value="5" />
+              <button id="applyAutoIntervalBtn" class="btn small primary">应用间隔</button>
+              <span class="muted small">默认 5 秒，范围 1–300 秒；修改后从当前时刻重新计时</span>
             </div>
           </div>
 

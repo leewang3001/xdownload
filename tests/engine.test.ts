@@ -176,6 +176,32 @@ describe('DownloadEngine — submit & batch pipeline', () => {
     expect(engine.getNotice()?.level).toBe('warn');
   });
 
+  it('auto submit skips an empty sweep without any notice', () => {
+    const { engine, getNoticeCount } = createHarness();
+    const before = getNoticeCount();
+    const r = engine.submitPending('auto');
+    expect(r).toMatchObject({ ok: false, submitted: 0, busy: false, message: '待下载列表为空，未提交下载。' });
+    expect(engine.getNotice()).toBeNull();
+    expect(getNoticeCount()).toBe(before);
+  });
+
+  it('auto submit is silent while sweeping but still announces batch completion', async () => {
+    const { engine, summaries, getNoticeCount } = createHarness({ downloadDelayMs: 5 });
+    engine.addFromText(`https://x.com/a/status/${TW(1)}`);
+    const before = getNoticeCount();
+
+    const r = engine.submitPending('auto');
+    expect(r).toMatchObject({ ok: true, submitted: 1, busy: false });
+    expect(engine.pendingCount()).toBe(0);
+    expect(engine.getNotice()).toBeNull();
+    expect(getNoticeCount()).toBe(before);
+
+    await waitFor(() => summaries.length === 1);
+    expect(getNoticeCount()).toBe(before + 1);
+    expect(engine.getNotice()?.level).toBe('success');
+    expect(engine.getNotice()?.text).toContain('本批 1 条下载完成');
+  });
+
   it('clears the pending list immediately on submit and downloads everything in the background', async () => {
     const { engine, summaries, pendingChanges, state } = createHarness({ downloadDelayMs: 10 });
     engine.addFromText(`https://x.com/a/status/${TW(1)}\nhttps://x.com/a/status/${TW(2)}\nhttps://x.com/a/status/${TW(4)}`);

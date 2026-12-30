@@ -203,6 +203,77 @@ export async function runE2E(win: BrowserWindow, service: XDownloadService, opts
       await sleep(500);
       report.final = await fullView(service);
       report.filesOnDisk = listFiles(dlDir);
+    } else if (opts.scenario === 'auto-download') {
+      // Timed sweep: an empty pending list is skipped silently; a populated list is
+      // consumed by the scheduler without a start notice, and completion still notifies.
+      report.settingsUpdate = await service.diagnosticsUpdateSettings({
+        downloadDir: dlDir,
+        clipboardEnabled: false,
+        autoDownloadEnabled: false,
+        autoDownloadIntervalMs: 1000,
+      });
+      report.add = service.diagnosticsAddText(PHOTO_URL, 'manual');
+      await sleep(200);
+      report.beforeEnable = await pendingView(service);
+
+      report.enable = await service.diagnosticsUpdateSettings({ autoDownloadEnabled: true });
+      const armed = await service.getSnapshot();
+      const armedNoticeId = armed.notice?.id ?? null;
+      report.armed = {
+        noticeId: armedNoticeId,
+        notice: armed.notice?.text ?? null,
+        pendingCount: armed.pending.length,
+      };
+
+      const triggerStarted = Date.now();
+      let trigger: AppSnapshot | null = null;
+      while (Date.now() - triggerStarted < opts.timeoutMs) {
+        const snap = await service.getSnapshot();
+        if (snap.pending.length === 0 && snap.batches.length > 0) {
+          trigger = snap;
+          break;
+        }
+        await sleep(20);
+      }
+      report.triggerDetected = trigger !== null;
+      report.triggerWaitMs = Date.now() - triggerStarted;
+      if (trigger) {
+        const latest = trigger.batches[0];
+        report.atTrigger = {
+          noticeId: trigger.notice?.id ?? null,
+          notice: trigger.notice?.text ?? null,
+          pendingCount: trigger.pending.length,
+          batchId: latest?.batchId ?? null,
+        };
+        report.noStartNotice = (trigger.notice?.id ?? null) === armedNoticeId;
+        if (latest) report.wait = await waitForBatch(service, latest.batchId, opts.timeoutMs);
+        await sleep(500);
+        report.afterComplete = await fullView(service);
+        const afterCompleteView = report.afterComplete as { notice?: { text?: string }; recentLogs?: string[] };
+        report.completionNoticeShown = (afterCompleteView.notice?.text ?? '').includes('本批 1 条下载完成');
+        report.completionLogPresent = (afterCompleteView.recentLogs ?? []).some((line) => line.includes('系统通知：本批 1 条完成'));
+
+        // Let at least two empty sweeps pass: they must not create batches or notices.
+        const beforeIdle = await service.getSnapshot();
+        const batchCountBefore = beforeIdle.batches.length;
+        const noticeIdBefore = beforeIdle.notice?.id ?? null;
+        await sleep(2400);
+        const idle = await service.getSnapshot();
+        report.emptySweep = {
+          batchCountBefore,
+          batchCountAfter: idle.batches.length,
+          noticeIdBefore,
+          noticeIdAfter: idle.notice?.id ?? null,
+          pendingCountAfter: idle.pending.length,
+        };
+        report.emptySweepNoNewBatch = idle.batches.length === batchCountBefore;
+        report.emptySweepNoNotice = (idle.notice?.id ?? null) === noticeIdBefore;
+      }
+
+      report.disable = await service.diagnosticsUpdateSettings({ autoDownloadEnabled: false });
+      await sleep(200);
+      report.final = await fullView(service);
+      report.filesOnDisk = listFiles(dlDir);
     } else if (opts.scenario === 'invalid-and-empty') {
       report.settingsUpdate = await service.diagnosticsUpdateSettings({ downloadDir: dlDir, clipboardEnabled: false });
       report.invalid = service.diagnosticsAddText('这是一段没有任何推文链接的文字 https://example.com/status/123', 'manual');

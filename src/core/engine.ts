@@ -17,6 +17,7 @@ import type {
   OperationResult,
   PendingItem,
   ResolveOutcome,
+  SubmitOrigin,
   SubmitResult,
   TaskStatus,
 } from './types';
@@ -169,11 +170,11 @@ export class DownloadEngine {
    * The pending list is cleared even if another batch is still running; in that case a warning
    * is surfaced (both in the notice and in the batch summary) so the user knows the queue grew.
    */
-  submitPending(origin: 'button' | 'hotkey'): SubmitResult {
+  submitPending(origin: SubmitOrigin): SubmitResult {
     const pending = this.pending.all();
     if (pending.length === 0) {
       const message = '待下载列表为空，未提交下载。';
-      this.announce('warn', message);
+      if (origin !== 'auto') this.announce('warn', message);
       return { ok: false, submitted: 0, message, busy: false };
     }
 
@@ -206,7 +207,14 @@ export class DownloadEngine {
       message = `上一批仍在下载（${activeBefore} 个任务未完成）；本次 ${tasks.length} 条已加入同一队列继续下载。`;
       batch.warnings.push(message);
     }
-    this.announce(busy ? 'warn' : 'info', message, `提交批量下载（${origin === 'hotkey' ? '全局快捷键' : '按钮'}）：${tasks.length} 条`);
+    if (origin === 'auto') {
+      // The auto scanner runs on a timer; don't pop a notice every time it fetches a batch.
+      // Batch completion still announces normally and still triggers the system notification.
+      this.deps.log?.(busy ? 'warn' : 'info', `自动下载（扫货）：${message}`);
+    } else {
+      const label = origin === 'hotkey' ? '全局快捷键' : '按钮';
+      this.announce(busy ? 'warn' : 'info', message, `提交批量下载（${label}）：${tasks.length} 条`);
+    }
 
     for (const task of tasks) {
       void this.processTask(task, batch);

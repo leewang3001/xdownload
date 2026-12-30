@@ -129,6 +129,8 @@ export interface Settings {
   downloadDir: string;
   clipboardEnabled: boolean;
   clipboardIntervalMs: number;
+  autoDownloadEnabled: boolean;
+  autoDownloadIntervalMs: number;
   /** Electron accelerator, '' means disabled. */
   hotkey: string;
   parseConcurrency: number;
@@ -173,6 +175,8 @@ export interface AddResult {
   tweets: number;
   message: string;
 }
+
+export type SubmitOrigin = 'button' | 'hotkey' | 'auto';
 
 export interface SubmitResult {
   ok: boolean;

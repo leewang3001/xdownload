@@ -5,6 +5,7 @@ export const DEFAULT_HOTKEY = 'CommandOrControl+Alt+D';
 
 export const SETTING_LIMITS = {
   clipboardIntervalMs: { min: 50, max: 2000, default: 100 },
+  autoDownloadIntervalMs: { min: 1000, max: 300000, default: 5000 },
   parseConcurrency: { min: 1, max: 4, default: 2 },
   downloadConcurrency: { min: 1, max: 5, default: 3 },
 } as const;
@@ -13,6 +14,8 @@ export interface SettingsPatch {
   downloadDir?: unknown;
   clipboardEnabled?: unknown;
   clipboardIntervalMs?: unknown;
+  autoDownloadEnabled?: unknown;
+  autoDownloadIntervalMs?: unknown;
   hotkey?: unknown;
   parseConcurrency?: unknown;
   downloadConcurrency?: unknown;
@@ -33,6 +36,8 @@ export function defaultSettings(homedir: string): Settings {
     downloadDir: defaultDownloadDir(homedir),
     clipboardEnabled: false,
     clipboardIntervalMs: SETTING_LIMITS.clipboardIntervalMs.default,
+    autoDownloadEnabled: false,
+    autoDownloadIntervalMs: SETTING_LIMITS.autoDownloadIntervalMs.default,
     hotkey: DEFAULT_HOTKEY,
     parseConcurrency: SETTING_LIMITS.parseConcurrency.default,
     downloadConcurrency: SETTING_LIMITS.downloadConcurrency.default,
@@ -164,6 +169,16 @@ export function sanitizeSettings(input: unknown, base: Settings): Settings {
       SETTING_LIMITS.clipboardIntervalMs.max,
     );
   }
+
+  if (typeof raw.autoDownloadEnabled === 'boolean') result.autoDownloadEnabled = raw.autoDownloadEnabled;
+
+  if (typeof raw.autoDownloadIntervalMs === 'number' && Number.isFinite(raw.autoDownloadIntervalMs)) {
+    result.autoDownloadIntervalMs = clampInt(
+      raw.autoDownloadIntervalMs,
+      SETTING_LIMITS.autoDownloadIntervalMs.min,
+      SETTING_LIMITS.autoDownloadIntervalMs.max,
+    );
+  }
   if (typeof raw.hotkey === 'string') {
     const hk = normalizeHotkey(raw.hotkey);
     if (hk.ok) result.hotkey = hk.value;
@@ -215,6 +230,21 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch | nul
       );
     } else {
       errors.push('剪贴板轮询间隔必须是数字');
+    }
+  }
+  if ('autoDownloadEnabled' in patch && patch.autoDownloadEnabled !== undefined) {
+    if (typeof patch.autoDownloadEnabled === 'boolean') settings.autoDownloadEnabled = patch.autoDownloadEnabled;
+    else errors.push('自动下载开关必须是布尔值');
+  }
+  if ('autoDownloadIntervalMs' in patch && patch.autoDownloadIntervalMs !== undefined) {
+    if (typeof patch.autoDownloadIntervalMs === 'number' && Number.isFinite(patch.autoDownloadIntervalMs)) {
+      settings.autoDownloadIntervalMs = clampInt(
+        patch.autoDownloadIntervalMs,
+        SETTING_LIMITS.autoDownloadIntervalMs.min,
+        SETTING_LIMITS.autoDownloadIntervalMs.max,
+      );
+    } else {
+      errors.push('自动下载轮询间隔必须是数字');
     }
   }
   if ('hotkey' in patch && patch.hotkey !== undefined) {

@@ -67,6 +67,11 @@ function formatHotkeyLabel(acc: string): string {
   return acc.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl').replace(/Command/g, 'Cmd').replace(/Super/g, 'Win');
 }
 
+function formatAutoInterval(ms: number): string {
+  const seconds = ms / 1000;
+  return Number.isInteger(seconds) ? `${seconds} 秒` : `${Number(seconds.toFixed(2))} 秒`;
+}
+
 const SOURCE_LABELS: Record<string, string> = {
   'x-auth': 'X 登录会话',
   fxtwitter: 'fxtwitter',
@@ -146,6 +151,15 @@ function renderHeader(s: AppSnapshot): void {
     : `已关闭 · 轮询间隔 ${s.settings.clipboardIntervalMs}ms（可在设置中调整）`;
   if (changed('clipHint', hint)) $('clipHint').textContent = hint;
   $('clipHint').classList.toggle('on', s.settings.clipboardEnabled);
+
+  const auto = $<HTMLInputElement>('autoEnabled');
+  if (auto.checked !== s.settings.autoDownloadEnabled) auto.checked = s.settings.autoDownloadEnabled;
+  const autoHint = s.settings.autoDownloadEnabled
+    ? `已开启 · 每 ${formatAutoInterval(s.settings.autoDownloadIntervalMs)}扫货一次 · 下载完成后通知`
+    : `已关闭 · 每 ${formatAutoInterval(s.settings.autoDownloadIntervalMs)}扫货一次（可在设置中调整）`;
+  if (changed('autoHint', autoHint)) $('autoHint').textContent = autoHint;
+  $('autoHint').classList.toggle('on', s.settings.autoDownloadEnabled);
+
   const kbdText = s.hotkey.accelerator ? formatHotkeyLabel(s.hotkey.accelerator) : '未设置';
   if (changed('hotkeyKbd', kbdText)) $('hotkeyKbd').textContent = kbdText;
   $('hotkeyKbd').classList.toggle('warn', !s.hotkey.registered && Boolean(s.hotkey.accelerator));
@@ -343,6 +357,12 @@ function renderSettings(s: AppSnapshot): void {
     intervalEl.value = String(s.settings.clipboardIntervalMs);
   }
 
+  const autoIntervalEl = $<HTMLInputElement>('setAutoInterval');
+  const autoSeconds = String(s.settings.autoDownloadIntervalMs / 1000);
+  if (document.activeElement !== autoIntervalEl && autoIntervalEl.value !== autoSeconds) {
+    autoIntervalEl.value = autoSeconds;
+  }
+
   const hotkeyEl = $<HTMLInputElement>('setHotkey');
   const hotkeyText = s.hotkey.accelerator ? formatHotkeyLabel(s.hotkey.accelerator) : '';
   if (document.activeElement !== hotkeyEl && hotkeyEl.value !== hotkeyText) hotkeyEl.value = hotkeyText;
@@ -438,6 +458,11 @@ function bindEvents(): void {
     void api.updateSettings({ clipboardEnabled: enabled });
   });
 
+  $('autoEnabled').addEventListener('change', (event) => {
+    const enabled = (event.target as HTMLInputElement).checked;
+    void api.updateSettings({ autoDownloadEnabled: enabled });
+  });
+
   $('submitBtn').addEventListener('click', () => void api.submitPending());
   $('submitPendingBtn').addEventListener('click', () => void api.submitPending());
 
@@ -498,6 +523,18 @@ function bindEvents(): void {
     }
     const result = await api.updateSettings({ clipboardIntervalMs: n });
     el.value = String(result.settings.clipboardIntervalMs);
+    el.blur();
+  });
+
+  $('applyAutoIntervalBtn').addEventListener('click', async () => {
+    const el = $<HTMLInputElement>('setAutoInterval');
+    const seconds = Number(el.value.trim());
+    if (!Number.isFinite(seconds) || seconds < 1 || seconds > 300) {
+      showToast('warn', '请输入 1–300 之间的秒数。');
+      return;
+    }
+    const result = await api.updateSettings({ autoDownloadIntervalMs: Math.round(seconds * 1000) });
+    el.value = String(result.settings.autoDownloadIntervalMs / 1000);
     el.blur();
   });
 

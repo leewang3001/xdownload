@@ -17,10 +17,12 @@ import type {
   LogLevel,
   OperationResult,
   Settings,
+  SubmitOrigin,
   SubmitResult,
 } from '../core/types';
 import type { ExtractedTweet } from '../core/url';
 import type { ChooseDirResult, ClearResult, SettingsUpdateResult } from '../shared/api';
+import { AutoDownloadScheduler } from './auto-download';
 import { ClipboardMonitor } from './clipboard-monitor';
 import { HotkeyService } from './hotkey';
 import { LoginService } from './login';
@@ -48,6 +50,7 @@ export class XDownloadService {
   private readonly login: LoginService;
   private readonly hotkey: HotkeyService;
   private readonly clipboardMonitor: ClipboardMonitor;
+  private readonly autoDownload: AutoDownloadScheduler;
   private window: BrowserWindow | null = null;
   private snapshotTimer: NodeJS.Timeout | null = null;
   private disposed = false;
@@ -111,6 +114,14 @@ export class XDownloadService {
       onNotice: () => this.scheduleSnapshot(),
     });
 
+    this.autoDownload = new AutoDownloadScheduler({
+      hasPending: () => this.engine.pendingCount() > 0,
+      submit: () => {
+        this.submitPending('auto');
+      },
+      log: (level, message) => this.log(level, message),
+    });
+
     this.registerIpc();
   }
 
@@ -123,6 +134,7 @@ export class XDownloadService {
     if (this.settings.hotkey) this.hotkey.apply(this.settings.hotkey);
     else this.log('info', '全局快捷键设置为禁用。');
     this.clipboardMonitor.configure(this.settings.clipboardEnabled, this.settings.clipboardIntervalMs);
+    this.autoDownload.configure(this.settings.autoDownloadEnabled, this.settings.autoDownloadIntervalMs);
     this.log(
       'info',
       `保存目录：${this.settings.downloadDir}；解析并发 ${this.settings.parseConcurrency}；下载并发 ${this.settings.downloadConcurrency}；快捷键 ${this.settings.hotkey ? formatHotkey(this.settings.hotkey) : '已禁用'}`,
@@ -145,6 +157,7 @@ export class XDownloadService {
       this.snapshotTimer = null;
     }
     try {
+      this.autoDownload.dispose();
       this.hotkey.dispose();
       this.clipboardMonitor.dispose();
       this.login.dispose();
@@ -209,7 +222,7 @@ export class XDownloadService {
     return this.engine.addFromText(text, via);
   }
 
-  diagnosticsSubmit(origin: 'button' | 'hotkey' = 'button'): SubmitResult {
+  diagnosticsSubmit(origin: SubmitOrigin = 'button'): SubmitResult {
     return this.engine.submitPending(origin);
   }
 
@@ -221,7 +234,7 @@ export class XDownloadService {
   // Actions
   // -------------------------------------------------------------------------
 
-  private submitPending(origin: 'button' | 'hotkey'): SubmitResult {
+  private submitPending(origin: SubmitOrigin): SubmitResult {
     const result = this.engine.submitPending(origin);
     if (origin === 'hotkey') this.notifyHotkeySubmit(result);
     return result;
@@ -284,6 +297,9 @@ export class XDownloadService {
     }
     if (next.clipboardEnabled !== prev.clipboardEnabled || next.clipboardIntervalMs !== prev.clipboardIntervalMs) {
       this.clipboardMonitor.configure(next.clipboardEnabled, next.clipboardIntervalMs);
+    }
+    if (next.autoDownloadEnabled !== prev.autoDownloadEnabled || next.autoDownloadIntervalMs !== prev.autoDownloadIntervalMs) {
+      this.autoDownload.configure(next.autoDownloadEnabled, next.autoDownloadIntervalMs);
     }
     if (next.downloadDir !== prev.downloadDir) {
       try {

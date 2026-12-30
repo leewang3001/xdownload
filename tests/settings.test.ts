@@ -27,12 +27,15 @@ describe('defaults', () => {
       hotkey: 'CommandOrControl+Alt+D',
       parseConcurrency: 2,
       downloadConcurrency: 3,
+      autoDownloadEnabled: false,
+      autoDownloadIntervalMs: 5000,
     });
     expect(DEFAULT_HOTKEY).toBe('CommandOrControl+Alt+D');
     expect(SETTING_LIMITS).toMatchObject({
       clipboardIntervalMs: { min: 50, max: 2000, default: 100 },
       parseConcurrency: { min: 1, max: 4, default: 2 },
       downloadConcurrency: { min: 1, max: 5, default: 3 },
+      autoDownloadIntervalMs: { min: 1000, max: 300000, default: 5000 },
     });
   });
 });
@@ -102,6 +105,9 @@ describe('applySettingsPatch', () => {
     expect(applySettingsPatch(base, { clipboardIntervalMs: 10 }).settings.clipboardIntervalMs).toBe(50);
     expect(applySettingsPatch(base, { clipboardIntervalMs: 99999 }).settings.clipboardIntervalMs).toBe(2000);
     expect(applySettingsPatch(base, { clipboardIntervalMs: 250 }).settings.clipboardIntervalMs).toBe(250);
+    expect(applySettingsPatch(base, { autoDownloadIntervalMs: 10 }).settings.autoDownloadIntervalMs).toBe(1000);
+    expect(applySettingsPatch(base, { autoDownloadIntervalMs: 999999 }).settings.autoDownloadIntervalMs).toBe(300000);
+    expect(applySettingsPatch(base, { autoDownloadIntervalMs: 12000 }).settings.autoDownloadIntervalMs).toBe(12000);
   });
 
   it('leaves bad values untouched and reports errors', () => {
@@ -110,8 +116,10 @@ describe('applySettingsPatch', () => {
       hotkey: 'Nonsense+Key+!',
       clipboardEnabled: 'yes',
       parseConcurrency: 'many',
+      autoDownloadEnabled: 'yes',
+      autoDownloadIntervalMs: 'soon',
     });
-    expect(r.errors.length).toBe(4);
+    expect(r.errors.length).toBe(6);
     expect(r.settings).toEqual(base);
   });
 
@@ -123,6 +131,8 @@ describe('applySettingsPatch', () => {
       hotkey: '',
       parseConcurrency: 1,
       downloadConcurrency: 5,
+      autoDownloadEnabled: true,
+      autoDownloadIntervalMs: 12000,
     });
     expect(r.errors).toEqual([]);
     expect(r.settings).toEqual({
@@ -132,6 +142,8 @@ describe('applySettingsPatch', () => {
       hotkey: '',
       parseConcurrency: 1,
       downloadConcurrency: 5,
+      autoDownloadEnabled: true,
+      autoDownloadIntervalMs: 12000,
     });
   });
 
@@ -149,6 +161,7 @@ describe('sanitizeSettings (persisted file)', () => {
     expect(sanitizeSettings('garbage', base)).toEqual(base);
     expect(sanitizeSettings({ downloadDir: 'relative' }, base).downloadDir).toBe(base.downloadDir);
     expect(sanitizeSettings({ parseConcurrency: 'x' }, base).parseConcurrency).toBe(2);
+    expect(sanitizeSettings({ autoDownloadEnabled: 'yes', autoDownloadIntervalMs: 'soon' }, base)).toEqual(base);
   });
 
   it('keeps valid values, clamps numbers and drops invalid hotkeys', () => {
@@ -160,6 +173,8 @@ describe('sanitizeSettings (persisted file)', () => {
         hotkey: 'Ctrl+Shift+K',
         parseConcurrency: 100,
         downloadConcurrency: 4,
+        autoDownloadEnabled: true,
+        autoDownloadIntervalMs: 5,
       },
       base,
     );
@@ -170,6 +185,8 @@ describe('sanitizeSettings (persisted file)', () => {
       hotkey: 'Control+Shift+K',
       parseConcurrency: 4,
       downloadConcurrency: 4,
+      autoDownloadEnabled: true,
+      autoDownloadIntervalMs: 1000,
     });
     expect(sanitizeSettings({ hotkey: 'not a hotkey' }, base).hotkey).toBe(base.hotkey);
     expect(sanitizeSettings({ hotkey: '' }, base).hotkey).toBe('');
