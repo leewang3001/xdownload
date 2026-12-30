@@ -1,0 +1,51 @@
+{
+  "name": "xdownload",
+  "productName": "XDownload",
+  "version": "1.0.0",
+  "description": "XDownload - 本地 X(Twitter) 视频与图片批量下载桌面应用",
+  "main": "dist/main/main.cjs",
+  "author": "XDownload",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/leewang3001/xdownload.git"
+  },
+  "homepage": "https://github.com/leewang3001/xdownload#readme",
+  "bugs": {
+    "url": "https://github.com/leewang3001/xdownload/issues"
+  },
+  "keywords": [
+    "x",
+    "twitter",
+    "downloader",
+    "electron",
+    "typescript",
+    "windows"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke:real": "vitest run tests/smoke.real.test.ts",
+    "package": "node scripts/build.mjs && node scripts/package.mjs",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
+  }
+}

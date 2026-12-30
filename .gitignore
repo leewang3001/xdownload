@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+tmp-probe/
+verify/
+*.log
+.DS_Store
+
+# internal / temporary directories
+.agent-teams/
+.tmp*/

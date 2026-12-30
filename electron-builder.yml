@@ -1,0 +1,27 @@
+appId: com.xdownload.app
+productName: XDownload
+copyright: Copyright © 2026 XDownload
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+asar: true
+compression: normal
+npmRebuild: false
+artifactName: XDownload.${ext}
+electronLanguages:
+  - zh-CN
+  - en-US
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+  icon: build/icon.ico
+  requestedExecutionLevel: asInvoker
+portable:
+  artifactName: XDownload.exe
+  unpackDirName: XDownload
+  requestExecutionLevel: user

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws://localhost:5173"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XDownload</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="34" height="34" rx="9" fill="url(#g)" />
+              <path d="M17 8v13m0 0l-5.2-5.2M17 21l5.2-5.2M9.5 25.5h15" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              <defs>
+                <linearGradient id="g" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#22a7ff" />
+                  <stop offset="1" stop-color="#2563eb" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>XDownload</h1>
+            <span class="subtitle">X / Twitter 视频与图片批量下载</span>
+          </div>
+        </div>
+        <div class="topbar-controls">
+          <div class="clip-control" title="开启后自动监听剪贴板：新的复制内容里包含推文链接时会自动加入待下载列表，无需粘贴或点击下载">
+            <label class="switch">
+              <input type="checkbox" id="clipEnabled" />
+              <span class="slider"></span>
+            </label>
+            <div class="clip-text">
+              <span class="clip-label">自动刷剪贴板</span>
+              <span class="clip-hint" id="clipHint">每 100ms 轮询 · 新复制的推文链接自动加入列表</span>
+            </div>
+          </div>
+          <button id="submitBtn" class="btn primary submit-btn" title="提交待下载列表并在后台批量下载（全局快捷键在其他程序窗口中也生效）">
+            <span>提交下载</span>
+            <kbd id="hotkeyKbd">Ctrl+Alt+D</kbd>
+          </button>
+          <button id="loginChip" class="chip" title="点击前往登录设置">未登录</button>
+        </div>
+      </header>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="download">下载</button>
+        <button class="tab-btn" data-tab="settings">设置</button>
+        <button class="tab-btn" data-tab="logs">日志</button>
+      </nav>
+
+      <main>
+        <!-- ============================ 下载 ============================ -->
+        <section id="view-download" class="view active">
+          <div class="card">
+            <div class="card-head">
+              <h2>添加链接</h2>
+              <span class="muted">粘贴任意文本，自动提取其中所有 X/Twitter 推文链接（可一次粘贴多条）</span>
+            </div>
+            <textarea
+              id="urlInput"
+              rows="4"
+              spellcheck="false"
+              placeholder="粘贴任意文本（可一次多条），例如：&#10;https://x.com/user/status/1234567890123456789&#10;https://twitter.com/user/status/1234567890123456789?s=20"
+            ></textarea>
+            <div class="row-between">
+              <span class="muted small">支持 x.com / twitter.com / mobile.x.com / m.twitter.com / 带 query 参数的链接；Ctrl+Enter 快速加入</span>
+              <div class="btn-row">
+                <button id="clearInputBtn" class="btn ghost">清空输入</button>
+                <button id="addBtn" class="btn primary">加入待下载列表</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>待下载列表 <span class="badge" id="pendingCount">0</span></h2>
+              <div class="btn-row">
+                <button id="clearPendingBtn" class="btn ghost small">清空列表</button>
+                <button id="submitPendingBtn" class="btn primary small">提交下载</button>
+              </div>
+            </div>
+            <div id="pendingList" class="list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>下载队列 <span class="badge" id="queueCount">0</span></h2>
+              <div class="btn-row">
+                <span class="muted small" id="concurrencyHint"></span>
+                <button id="openDirBtn" class="btn ghost small">打开保存目录</button>
+                <button id="clearFinishedBtn" class="btn ghost small">清理已完成记录</button>
+              </div>
+            </div>
+            <div id="summaryBox"></div>
+            <div id="queueList" class="list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>失败列表 <span class="badge danger" id="failureCount">0</span></h2>
+              <button id="clearFailuresBtn" class="btn ghost small">清除失败列表</button>
+            </div>
+            <div id="failureList" class="list"></div>
+          </div>
+        </section>
+
+        <!-- ============================ 设置 ============================ -->
+        <section id="view-settings" class="view">
+          <div class="card">
+            <div class="card-head">
+              <h2>保存目录</h2>
+              <span class="muted">下载的文件自动保存到此目录（不存在会自动创建）</span>
+            </div>
+            <div class="form-row">
+              <input id="setDownloadDir" type="text" spellcheck="false" autocomplete="off" />
+              <button id="applyDirBtn" class="btn primary small">应用</button>
+              <button id="browseDirBtn" class="btn small">浏览…</button>
+              <button id="openDirBtnSettings" class="btn small">打开目录</button>
+            </div>
+            <div class="muted small" id="dirStatus"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>并发与性能</h2>
+              <span class="muted">解析并发 1–4（默认 2）；下载并发 1–5（默认 3）。调整后立即生效。</span>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>解析并发（同时解析的推文数）</span>
+                <select id="setParseConcurrency">
+                  <option value="1">1</option>
+                  <option value="2">2（默认）</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>下载并发（同时下载的文件数）</span>
+                <select id="setDownloadConcurrency">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3（默认）</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>剪贴板自动监听</h2>
+              <span class="muted">开启后按下面设置的间隔轮询剪贴板，每次新复制内容里包含的所有推文链接自动加入待下载列表；完全相同的文本不会重复处理，超过 100KB 的文本会跳过。</span>
+            </div>
+            <div class="form-row">
+              <label for="setClipInterval" class="field-inline">轮询间隔 (ms)</label>
+              <input id="setClipInterval" type="number" min="50" max="2000" step="50" />
+              <button id="applyClipIntervalBtn" class="btn small primary">应用间隔</button>
+              <span class="muted small">建议 50–2000ms，默认 100ms；开关在右上角“自动刷剪贴板”</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>全局快捷键</h2>
+              <span class="muted">按下后立即提交“待下载列表”并在后台批量下载，即使 XDownload 位于后台或其他程序窗口中也生效。默认 Ctrl+Alt+D。</span>
+            </div>
+            <div class="form-row">
+              <input id="setHotkey" type="text" spellcheck="false" autocomplete="off" placeholder="例如 Ctrl+Alt+D（留空表示禁用）" />
+              <button id="applyHotkeyBtn" class="btn small primary">应用</button>
+              <button id="disableHotkeyBtn" class="btn small">禁用</button>
+            </div>
+            <div class="muted small" id="hotkeyStatus"></div>
+          </div>
+
+          <div class="card" id="loginCard">
+            <div class="card-head">
+              <h2>登录 X（可选）</h2>
+              <span class="muted">不登录也能下载公开推文的视频和图片</span>
+            </div>
+            <div class="login-status" id="loginStatus"></div>
+            <div class="form-row">
+              <button id="openLoginBtn" class="btn small primary">打开 X 登录窗口</button>
+              <button id="logoutBtn" class="btn small">退出登录</button>
+            </div>
+            <div class="muted small">
+              也可以导入浏览器 Cookie：打开 x.com，按 F12 → Network（网络）→ 任意请求 → Request Headers（请求标头）→ 复制 Cookie 整行的值（需包含
+              auth_token 与 ct0）。Cookie 仅保存在本机应用数据目录的独立会话分区中，不会写入日志或源码。
+            </div>
+            <textarea id="importCookieInput" rows="2" spellcheck="false" class="secret-input" placeholder="auth_token=...; ct0=..."></textarea>
+            <div class="row-end">
+              <button id="importCookieBtn" class="btn small">导入 Cookie</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>关于与数据</h2>
+            </div>
+            <div class="muted small" id="aboutInfo"></div>
+            <div class="muted small" id="aboutData"></div>
+            <div class="muted small">设置、待下载列表、失败列表保存在数据目录中；提交下载后列表会清空，之后的新复制继续追加到全新的列表。</div>
+          </div>
+        </section>
+
+        <!-- ============================ 日志 ============================ -->
+        <section id="view-logs" class="view">
+          <div class="card">
+            <div class="card-head">
+              <h2>运行日志 <span class="badge" id="logCount">0</span></h2>
+              <div class="btn-row">
+                <span class="muted small">最多显示最近 200 条（日志文件保留最近滚动记录）</span>
+                <button id="openLogFileBtn" class="btn ghost small">打开日志文件</button>
+              </div>
+            </div>
+            <div id="logList" class="log-list"></div>
+          </div>
+        </section>
+      </main>
+
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
